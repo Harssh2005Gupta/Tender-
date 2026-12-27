@@ -1,10 +1,10 @@
 import type { ChangeType, ChecklistItem, ChecklistStatus, RiskCategory, RiskLevel } from '../types'
 
 export const RISK_LEVEL_STYLE: Record<RiskLevel, string> = {
-  CRITICAL: 'border-red-200 bg-red-50 text-red-800',
-  HIGH: 'border-amber-200 bg-amber-50 text-amber-900',
-  MEDIUM: 'border-teal-200 bg-teal-50 text-teal-900',
-  LOW: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  CRITICAL: 'border-2 border-black bg-[#ffe5ea] text-[#881337] font-bold',
+  HIGH: 'border-2 border-black bg-[#ffe14d] text-black font-bold',
+  MEDIUM: 'border-2 border-black bg-[#fff0f7] text-black font-bold',
+  LOW: 'border-2 border-black bg-[#2ee6a6] text-black font-bold',
 }
 
 export const RISK_CATEGORY_LABEL: Record<RiskCategory, string> = {

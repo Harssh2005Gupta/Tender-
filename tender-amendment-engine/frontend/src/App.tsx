@@ -6,6 +6,7 @@ import {
   compareFiles,
   getAuditEvents,
   getChecklist,
+  getDashboardSummary,
   getDependencyGraph,
   getReport,
   getTenderVersions,
@@ -14,13 +15,17 @@ import {
   reviewChecklistItem,
   saveChecklist,
 } from './api'
+import { AppShell, type AppRoute } from './components/AppShell'
 import type { ReviewSubmission } from './components/ChecklistView'
 import { DashboardView } from './components/DashboardView'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { EvalDashboard } from './components/EvalDashboard'
 import { Footer } from './components/Footer'
+import { HelpView } from './components/HelpView'
+import { ReportsHubView } from './components/ReportsHubView'
 import { ResultsScreen } from './components/ResultsScreen'
-import { TopBar, type AppRoute } from './components/TopBar'
+import { ReviewQueueView } from './components/ReviewQueueView'
+import { SettingsView } from './components/SettingsView'
 import { UploadScreen, type FriendlyError, type LiveExtractionStats, type Progress } from './components/UploadScreen'
 import { WorkspaceListView } from './components/WorkspaceListView'
 import type {
@@ -59,6 +64,7 @@ interface SavedSession {
 }
 
 const SESSION_KEY = 'tender-amendment-checker:session'
+const REVIEWER_KEY = 'tenderdelta:reviewer-name'
 
 function readDemoResults(): Results | null {
   if (!isDemo) return null
@@ -78,11 +84,19 @@ function readSession(): SavedSession | null {
   }
 }
 
+function readReviewerName(): string {
+  try {
+    return localStorage.getItem(REVIEWER_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 function toFriendlyError(stage: Progress, error: unknown): FriendlyError {
   if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) {
     return {
       title: 'Couldn’t reach the checking service.',
-      detail: 'Make sure it’s running, then try again.',
+      detail: 'Make sure the FastAPI backend is running on port 8000, then try again.',
     }
   }
   const detail = error instanceof Error ? error.message : undefined
@@ -113,7 +127,31 @@ export default function App() {
   const [error, setError] = useState<FriendlyError | null>(null)
   const [restoreFailed, setRestoreFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [pendingReviewTotal, setPendingReviewTotal] = useState(0)
+  const [reviewerName, setReviewerName] = useState(readReviewerName)
   const runId = useRef(0)
+
+  function refreshPendingBadge() {
+    if (isDemo) return
+    getDashboardSummary()
+      .then((s) => setPendingReviewTotal(s.pending_reviews))
+      .catch(() => {
+        // Ignore badge refresh failures
+      })
+  }
+
+  useEffect(() => {
+    if (isDemo) return
+    const controller = new AbortController()
+    getDashboardSummary(controller.signal)
+      .then((s) => {
+        if (!controller.signal.aborted) setPendingReviewTotal(s.pending_reviews)
+      })
+      .catch(() => {
+        // Ignore badge fetch errors
+      })
+    return () => controller.abort()
+  }, [route])
 
   useEffect(() => {
     if (isDemo || !initialSaved) return
@@ -131,6 +169,15 @@ export default function App() {
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt])
+
+  function handleSaveReviewerName(next: string) {
+    setReviewerName(next)
+    try {
+      localStorage.setItem(REVIEWER_KEY, next)
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }
 
   async function loadTenderWorkspace(
     tenderId: string,
@@ -177,7 +224,7 @@ export default function App() {
       try {
         localStorage.setItem(
           SESSION_KEY,
-          JSON.stringify({ tenderId, corrigendumName: null } satisfies SavedSession),
+          JSON.stringify({ tenderId, corrigendumName: loaded.corrigendumName } satisfies SavedSession),
         )
       } catch {
         // Ignore storage restrictions.
@@ -265,6 +312,7 @@ export default function App() {
         dependencyGraph: analysis.dependency_graph,
         auditEvents,
       })
+      refreshPendingBadge()
       setRoute('tender')
       window.scrollTo({ top: 0 })
     } catch (err) {
@@ -342,6 +390,7 @@ export default function App() {
           }
         : current,
     )
+    refreshPendingBadge()
   }
 
   async function markDone(itemId: string) {
@@ -370,7 +419,7 @@ export default function App() {
         amendment_ref: {
           amendment_id: 'HUMAN-SIGNOFF',
           page_number: previous?.amendment_ref.page_number ?? 0,
-          excerpt: 'Signed off in Tender Amendment Checker.',
+          excerpt: 'Signed off in TenderDelta.',
         },
       }
       return {
@@ -390,6 +439,7 @@ export default function App() {
     setResults((current) =>
       current && current.tenderId === results.tenderId ? { ...current, checklist: saved } : current,
     )
+    refreshPendingBadge()
   }
 
   async function addCorrigendum(file: File) {
@@ -414,6 +464,7 @@ export default function App() {
           }
         : current,
     )
+    refreshPendingBadge()
   }
 
   function handleNavigate(next: AppRoute) {
@@ -441,17 +492,20 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="flex min-h-dvh flex-col">
-        <TopBar
-          health={health}
-          route={route}
-          hasActiveTender={Boolean(results)}
-          isDemo={isDemo}
-          onNavigate={handleNavigate}
-        />
+      <AppShell
+        route={route}
+        health={health}
+        isDemo={isDemo}
+        hasActiveTender={Boolean(results)}
+        activeTenderName={results?.tenderName}
+        pendingReviewTotal={pendingReviewTotal}
+        reviewerName={reviewerName}
+        onNavigate={handleNavigate}
+        onOpenTender={(tid) => void openSavedTender(tid)}
+      >
         {isDemo && (
-          <p className="bg-teal-50 px-4 py-2 text-center text-sm text-teal-950">
-            Demo · Use public PDFs only (4 MB combined). Verify changes against the originals. Reviews stay in this tab.
+          <p className="border-b-2 border-black bg-[#ffe14d] px-4 py-1.5 text-center font-mono text-[11px] font-bold text-black uppercase">
+            Demo Mode · Use public PDFs only (4 MB combined). Reviews remain inside this browser tab.
           </p>
         )}
 
@@ -460,41 +514,69 @@ export default function App() {
             onNewTender={() => handleNavigate('upload')}
             onOpenWorkspace={() => handleNavigate('workspace')}
             onOpenTender={(tid) => void openSavedTender(tid)}
+            onOpenReview={() => handleNavigate('review')}
             onOpenEval={() => handleNavigate('eval')}
           />
         ) : route === 'workspace' ? (
           <WorkspaceListView
+            mode="workspace"
             onNewTender={() => handleNavigate('upload')}
             onOpenTender={(tid) => void openSavedTender(tid)}
           />
+        ) : route === 'history' ? (
+          <WorkspaceListView
+            mode="history"
+            onNewTender={() => handleNavigate('upload')}
+            onOpenTender={(tid) => void openSavedTender(tid)}
+          />
+        ) : route === 'review' ? (
+          <ReviewQueueView
+            defaultReviewerName={reviewerName}
+            onOpenTender={(tid) => void openSavedTender(tid)}
+            onQueueChanged={refreshPendingBadge}
+          />
+        ) : route === 'reports' ? (
+          <ReportsHubView onOpenTender={(tid) => void openSavedTender(tid)} />
+        ) : route === 'settings' ? (
+          <SettingsView reviewerName={reviewerName} onSaveReviewerName={handleSaveReviewerName} />
+        ) : route === 'help' ? (
+          <HelpView onNewAnalysis={() => handleNavigate('upload')} />
         ) : route === 'eval' ? (
-          <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+          <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6">
             <EvalDashboard />
           </main>
         ) : route === 'tender' && restoring ? (
-          <div className="flex justify-center pt-24 text-slate-400" role="status" aria-label="Loading your results">
-            <LoaderCircle className="size-6 animate-spin" aria-hidden />
+          <div className="flex justify-center pt-24 text-black" role="status" aria-label="Loading your results">
+            <LoaderCircle className="size-7 animate-spin text-[#ff5ca8]" aria-hidden />
           </div>
         ) : route === 'tender' && restoreFailed ? (
           <main className="mx-auto max-w-xl p-8">
-            <h1 className="text-xl font-semibold">Couldn’t reopen your comparison</h1>
-            <p role="alert" className="my-4 text-slate-600">
-              Check the connection and try again, or start a new tender.
-            </p>
-            <button
-              type="button"
-              className="primary rounded-lg px-4 py-2 text-sm font-semibold"
-              onClick={() => {
-                setRestoreFailed(false)
-                setRestoring(true)
-                setAttempt((a) => a + 1)
-              }}
-            >
-              Retry
-            </button>
-            <button type="button" className="ml-4 text-sm font-semibold text-teal-700" onClick={resetToUpload}>
-              New tender
-            </button>
+            <div className="td-card p-6">
+              <h1 className="display-title !text-xl">Couldn’t Reopen Comparison</h1>
+              <p role="alert" className="my-4 text-sm text-slate-700">
+                Check the backend connection and try again, or start a new tender analysis.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="td-btn-primary px-4 py-2 text-xs uppercase"
+                  onClick={() => {
+                    setRestoreFailed(false)
+                    setRestoring(true)
+                    setAttempt((a) => a + 1)
+                  }}
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="td-btn-outline px-4 py-2 text-xs uppercase"
+                  onClick={resetToUpload}
+                >
+                  New Tender
+                </button>
+              </div>
+            </div>
           </main>
         ) : route === 'tender' && results ? (
           <ResultsScreen
@@ -512,6 +594,7 @@ export default function App() {
             versionHistory={results.versionHistory}
             dependencyGraph={results.dependencyGraph}
             auditEvents={results.auditEvents}
+            defaultReviewerName={reviewerName}
             canAddCorrigendum={!isDemo}
             onAddCorrigendum={addCorrigendum}
             onMarkDone={markDone}
@@ -530,7 +613,7 @@ export default function App() {
           />
         )}
         <Footer />
-      </div>
+      </AppShell>
     </ErrorBoundary>
   )
 }

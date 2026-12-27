@@ -68,11 +68,20 @@ function pdfForm(file: File): FormData {
   return form
 }
 
+export interface HealthInfo {
+  status: string
+  ocr?: Record<string, boolean>
+}
+
+export async function getHealthInfo(signal?: AbortSignal): Promise<HealthInfo> {
+  const response = await fetch(isDemo ? `${BASE}/compare` : `${BASE}/health`, { signal, cache: 'no-store' })
+  if (!response.ok) throw new ApiError('Health check failed.', response.status)
+  return (await response.json()) as HealthInfo
+}
+
 export async function checkHealth(signal?: AbortSignal): Promise<boolean> {
   try {
-    const response = await fetch(isDemo ? `${BASE}/compare` : `${BASE}/health`, { signal, cache: 'no-store' })
-    if (!response.ok) return false
-    const body = (await response.json()) as { status?: string }
+    const body = await getHealthInfo(signal)
     return body.status === 'ok'
   } catch {
     return false

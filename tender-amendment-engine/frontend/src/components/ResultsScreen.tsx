@@ -1,5 +1,6 @@
-import { CircleCheck, FilePlus2, FileText, LoaderCircle } from 'lucide-react'
+import { CircleCheck, Download, FilePlus2, FileText, LoaderCircle } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { exportChecklistCsv } from '../lib/csv'
 import type {
   AmendmentImpact,
   AuditEventRecord,
@@ -37,6 +38,7 @@ interface ResultsScreenProps {
   versionHistory?: TenderVersionHistoryResponse | null
   dependencyGraph?: DependencyGraphResponse | null
   auditEvents?: AuditEventRecord[]
+  defaultReviewerName?: string
   canAddCorrigendum?: boolean
   onAddCorrigendum?: (file: File) => Promise<void>
   onMarkDone: (itemId: string) => Promise<void>
@@ -57,6 +59,7 @@ export function ResultsScreen({
   versionHistory,
   dependencyGraph,
   auditEvents,
+  defaultReviewerName,
   canAddCorrigendum,
   onAddCorrigendum,
   onMarkDone,
@@ -182,20 +185,31 @@ export function ResultsScreen({
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="display-title">Comparison results</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <FileText className="size-4 shrink-0 text-slate-400" aria-hidden />
+    <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-16 sm:px-6">
+      <div className="td-card-lg mb-6 flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="td-tag-pink">Tender Impact</span>
+            <span className="border-2 border-black bg-[#f6f6f4] px-2 py-0.5 font-mono text-[10px] font-bold text-black uppercase">
+              {tenderId}
+            </span>
+            {riskSummary && (
+              <span className="border-2 border-black bg-[#ffe14d] px-2 py-0.5 font-mono text-[10px] font-bold text-black uppercase">
+                Risk {riskSummary.overall_score}/100 ({riskSummary.overall_level})
+              </span>
+            )}
+          </div>
+          <h1 className="display-title mt-3 !text-2xl sm:!text-3xl">Amendment Impact Dashboard</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700 sm:text-sm">
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-bold text-black">
+              <FileText className="size-4 shrink-0" aria-hidden />
               <span className="truncate">{tenderName}</span>
             </span>
             {corrigendumName && (
               <>
-                <span className="text-slate-400">compared with</span>
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <FileText className="size-4 shrink-0 text-slate-400" aria-hidden />
+                <span className="font-mono text-[11px] text-slate-500 uppercase">vs.</span>
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-bold text-black">
+                  <FileText className="size-4 shrink-0" aria-hidden />
                   <span className="truncate">{corrigendumName}</span>
                 </span>
               </>
@@ -203,35 +217,49 @@ export function ResultsScreen({
           </p>
         </div>
 
-        {canAddCorrigendum && onAddCorrigendum && (
-          <div className="flex flex-col items-end gap-1.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="sr-only"
-              onChange={(e) => void handleAddCorrigendum(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              disabled={uploadingNext}
-              onClick={() => fileInputRef.current?.click()}
-              className="primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
-            >
-              {uploadingNext ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <FilePlus2 className="size-4" aria-hidden />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={checklist.length === 0}
+            onClick={() =>
+              exportChecklistCsv({ tenderId, tenderName, checklist, impacts })
+            }
+            className="td-btn-outline inline-flex items-center gap-1.5 px-3.5 py-2 text-xs uppercase disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden />
+            Export CSV
+          </button>
+
+          {canAddCorrigendum && onAddCorrigendum && (
+            <div className="flex flex-col items-end gap-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                onChange={(e) => void handleAddCorrigendum(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={uploadingNext}
+                onClick={() => fileInputRef.current?.click()}
+                className="td-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs uppercase disabled:opacity-60"
+              >
+                {uploadingNext ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <FilePlus2 className="size-4" aria-hidden />
+                )}
+                {uploadingNext ? 'Analyzing…' : '+ Add Corrigendum'}
+              </button>
+              {uploadError && (
+                <p role="alert" className="max-w-xs text-right text-xs font-bold text-[#881337]">
+                  {uploadError}
+                </p>
               )}
-              {uploadingNext ? 'Analyzing…' : '+ Add Corrigendum'}
-            </button>
-            {uploadError && (
-              <p role="alert" className="max-w-xs text-right text-xs text-red-700">
-                {uploadError}
-              </p>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
       <ExtractionSummary
@@ -240,9 +268,9 @@ export function ResultsScreen({
         tenderTables={tenderTables}
       />
 
-      <div className="sticky top-16 z-10 mb-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50/95 py-2 backdrop-blur">
+      <div className="sticky top-16 z-10 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-black bg-white p-2 shadow-[4px_4px_0_#0a0a0a]">
         <div
-          className="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1"
+          className="flex flex-wrap gap-1.5"
           role="group"
           aria-label="Results view"
         >
@@ -252,27 +280,28 @@ export function ResultsScreen({
               disabled={saving}
               aria-pressed={view === key}
               onClick={() => selectView(key)}
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 aria-pressed:bg-lime-300 aria-pressed:text-black"
+              className="border-2 border-transparent px-3 py-1.5 font-heading text-xs font-bold tracking-wide text-black uppercase hover:border-black hover:bg-[#fff8cc] aria-pressed:border-black aria-pressed:bg-[#ff5ca8] aria-pressed:text-black aria-pressed:shadow-[2px_2px_0_#0a0a0a]"
             >
-              {label} <span className="ml-1 tabular-nums">{count}</span>
+              {label}{' '}
+              <span className="ml-1 font-mono text-[10px] tabular-nums">{count}</span>
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-sm font-medium text-slate-600">
+        <div className="flex items-center gap-3 pr-2 font-mono text-[11px] font-bold text-black">
           {reviewedCount + reviewCount > 0 && (
             <progress
-              className="h-2 w-24 accent-lime-300"
+              className="h-3 w-24"
               aria-label="Checklist review progress"
               value={reviewedCount}
               max={reviewedCount + reviewCount}
             />
           )}
           {reviewedCount + reviewCount > 0
-            ? `${reviewedCount} of ${reviewedCount + reviewCount} actions reviewed`
-            : 'No checklist actions due'}
+            ? `${reviewedCount}/${reviewedCount + reviewCount} reviewed`
+            : '0 actions due'}
         </div>
       </div>
-      <p role="status" className="mb-3 text-sm font-medium text-emerald-800 empty:hidden">
+      <p role="status" className="mb-3 border-2 border-black bg-[#2ee6a6] px-3 py-1.5 font-mono text-xs font-bold text-black empty:hidden">
         {message}
       </p>
 
@@ -392,7 +421,13 @@ export function ResultsScreen({
           </div>
         )
       ) : (
-        <ChecklistView items={checklist} focus={focus} onReviewItem={reviewItem} />
+        <ChecklistView
+          items={checklist}
+          focus={focus}
+          defaultReviewerName={defaultReviewerName}
+          onExportCsv={() => exportChecklistCsv({ tenderId, tenderName, checklist, impacts })}
+          onReviewItem={reviewItem}
+        />
       )}
     </main>
   )

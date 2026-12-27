@@ -9,10 +9,10 @@ const contributors = [
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white/60 px-4 py-3 text-center text-[13px] text-slate-600">
-      <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-1 lg:flex-row lg:gap-2">
-        <span className="inline-flex items-center gap-1.5">
-          Made with <Heart aria-hidden className="size-4 fill-rose-500 text-rose-500" />
+    <footer className="mt-auto border-t-2 border-black bg-white px-4 py-3 text-center text-xs font-medium text-slate-700">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-1 lg:flex-row lg:gap-2">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-black">
+          Made with <Heart aria-hidden className="size-3.5 fill-[#ff5ca8] text-black" />
           <span className="sr-only">love</span> by
         </span>
         <ul className="grid grid-cols-2 gap-x-4 sm:flex sm:gap-0">
@@ -27,7 +27,7 @@ export function Footer() {
                 href={profile}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded py-2 font-medium text-slate-800 hover:underline underline-offset-4 hover:text-teal-700 hover:decoration-teal-600 focus-visible:outline-2 focus-visible:outline-teal-600"
+                className="py-1 font-bold text-black underline-offset-4 hover:bg-[#ffe14d] hover:underline focus-visible:outline-2 focus-visible:outline-[#ff5ca8]"
               >
                 {name}
               </a>
@@ -40,7 +40,7 @@ export function Footer() {
             href="https://www.goabuilds.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block rounded py-2 font-semibold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-teal-600"
+            className="inline-block border-[1.5px] border-black bg-[#ff5ca8] px-1.5 py-0.5 font-bold text-black hover:bg-[#ff7ab8] focus-visible:outline-2 focus-visible:outline-[#ff5ca8]"
           >
             Goa Buildathon 27
           </a>

@@ -24,23 +24,25 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <main className="mx-auto max-w-xl px-6 py-20 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-red-700">
-            <AlertTriangle className="size-6" aria-hidden />
+        <main className="mx-auto max-w-xl px-6 py-20">
+          <div className="td-card-lg p-8 text-center">
+            <div className="mx-auto flex size-14 items-center justify-center border-2 border-black bg-[#ff3b5c] text-white shadow-[3px_3px_0_#0a0a0a]">
+              <AlertTriangle className="size-7" aria-hidden />
+            </div>
+            <h1 className="display-title mt-5 !text-2xl">Workspace Error</h1>
+            <p className="mt-2 text-sm text-slate-700">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false, message: '' })
+                window.location.reload()
+              }}
+              className="td-btn-primary mt-6 inline-flex items-center gap-2 px-5 py-2.5 text-sm uppercase"
+            >
+              <RotateCcw className="size-4" aria-hidden />
+              Reload TenderDelta
+            </button>
           </div>
-          <h1 className="mt-4 text-xl font-semibold text-slate-900">Something went wrong</h1>
-          <p className="mt-2 text-sm text-slate-600">{this.state.message}</p>
-          <button
-            type="button"
-            onClick={() => {
-              this.setState({ hasError: false, message: '' })
-              window.location.reload()
-            }}
-            className="primary mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
-          >
-            <RotateCcw className="size-4" aria-hidden />
-            Reload workspace
-          </button>
         </main>
       )
     }

@@ -1,10 +1,11 @@
-import { Check, FileText, FilePenLine, X } from 'lucide-react'
+import { Check, FilePenLine, FileText, X } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { formatBytes } from '../lib/display'
 
 interface FileDropProps {
   amendment?: boolean
   title: string
+  subtitle?: string
   file: File | null
   disabled?: boolean
   onChange: (file: File | null) => void
@@ -14,7 +15,7 @@ function isPdf(file: File) {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
 }
 
-export function FileDrop({ amendment, title, file, disabled, onChange }: FileDropProps) {
+export function FileDrop({ amendment, title, subtitle, file, disabled, onChange }: FileDropProps) {
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +23,7 @@ export function FileDrop({ amendment, title, file, disabled, onChange }: FileDro
   function accept(candidate: File | undefined) {
     if (!candidate) return
     if (!isPdf(candidate)) {
-      setError('Please choose a PDF file.')
+      setError('Please choose a valid PDF file.')
       return
     }
     setError(null)
@@ -38,13 +39,18 @@ export function FileDrop({ amendment, title, file, disabled, onChange }: FileDro
   return (
     <div className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <div>
+          <h3 className="text-sm font-bold tracking-wide text-black uppercase">{title}</h3>
+          {subtitle && <p className="text-xs text-slate-600">{subtitle}</p>}
+        </div>
         {file ? (
-          <span className="flex items-center gap-1 text-xs font-medium text-teal-800">
-            <Check className="size-4" aria-hidden /> Added
+          <span className="inline-flex items-center gap-1 border-2 border-black bg-[#2ee6a6] px-2 py-0.5 font-mono text-[10px] font-bold text-black uppercase">
+            <Check className="size-3.5" aria-hidden /> Ready
           </span>
         ) : (
-          <span className="text-xs font-medium text-slate-500">PDF</span>
+          <span className="border-2 border-black bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-black uppercase">
+            PDF
+          </span>
         )}
       </div>
 
@@ -62,17 +68,17 @@ export function FileDrop({ amendment, title, file, disabled, onChange }: FileDro
       />
 
       {file ? (
-        <div className="drop-area relative flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50/50 py-3 pr-14 pl-4 peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+        <div className="drop-area relative flex items-center gap-3 border-2 border-black bg-[#d9fcef] py-3 pr-14 pl-4 shadow-[3px_3px_0_#0a0a0a] peer-focus-visible:ring-2 peer-focus-visible:ring-[#ff5ca8]">
+          <span className="flex size-10 shrink-0 items-center justify-center border-2 border-black bg-white text-black">
             <FileText className="size-5" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-slate-900">{file.name}</p>
-            <p className="text-xs text-slate-500">{formatBytes(file.size)}</p>
+            <p className="truncate text-sm font-bold text-black">{file.name}</p>
+            <p className="font-mono text-xs text-slate-700">PDF · {formatBytes(file.size)}</p>
           </div>
           <label
             htmlFor={inputId}
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-50 ${
+            className={`border-2 border-black bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-black uppercase hover:bg-[#ffe14d] ${
               disabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
             }`}
           >
@@ -86,7 +92,7 @@ export function FileDrop({ amendment, title, file, disabled, onChange }: FileDro
             }}
             disabled={disabled}
             aria-label={`Remove ${file.name}`}
-            className="absolute top-2 right-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            className="absolute top-2.5 right-2.5 border-2 border-black bg-white p-1.5 text-black hover:bg-[#ffe5ea] disabled:opacity-50"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -100,26 +106,24 @@ export function FileDrop({ amendment, title, file, disabled, onChange }: FileDro
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={`drop-area group flex items-center gap-4 rounded-xl border border-dashed px-4 py-4 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700 ${
-            dragging
-              ? 'border-teal-700 bg-teal-50'
-              : 'border-slate-300 bg-slate-50 hover:border-teal-600 hover:bg-teal-50/60'
+          className={`drop-area group flex items-center gap-4 border-2 border-dashed border-black px-4 py-5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#ff5ca8] ${
+            dragging ? 'bg-[#ffe4f1] shadow-[4px_4px_0_#0a0a0a]' : 'bg-white hover:bg-[#fff8cc]'
           } ${disabled ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
         >
           <span className="document-icon" aria-hidden>
-            {amendment ? <FilePenLine size={21} /> : <FileText size={21} />}
+            {amendment ? <FilePenLine size={20} /> : <FileText size={20} />}
           </span>
-          <span className="text-sm text-slate-600">
-            <span className="font-semibold text-teal-800 underline decoration-teal-700/30 underline-offset-4">
-              Choose a PDF
+          <span className="text-sm font-medium text-slate-700">
+            <span className="font-bold text-black underline decoration-[#ff5ca8] decoration-2 underline-offset-4">
+              Choose a PDF file
             </span>{' '}
-            or drop it here
+            or drag &amp; drop it here
           </span>
         </label>
       )}
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+        <p role="alert" className="mt-2 border-2 border-black bg-[#ffe5ea] px-2.5 py-1 text-xs font-bold text-[#881337]">
           {error}
         </p>
       )}

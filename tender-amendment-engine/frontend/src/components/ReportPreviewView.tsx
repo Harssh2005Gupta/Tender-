@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { AlertCircle, CheckCircle2, Download, FileText, LoaderCircle, Printer } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, FileText, LoaderCircle, Printer } from 'lucide-react'
 import { downloadCompliancePdf, isDemo } from '../api'
+import { exportChecklistCsv } from '../lib/csv'
 import type {
   AmendmentImpact,
   AuditEventRecord,
@@ -72,12 +73,21 @@ export function ReportPreviewView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={checklist.length === 0}
+            onClick={() => exportChecklistCsv({ tenderId, tenderName, checklist, impacts })}
+            className="td-btn-outline inline-flex items-center gap-2 px-4 py-2.5 text-xs uppercase disabled:opacity-50"
+          >
+            <FileSpreadsheet className="size-4" aria-hidden />
+            Export Checklist CSV
+          </button>
           {!isDemo ? (
             <button
               type="button"
               disabled={status === 'generating'}
               onClick={() => void handleDownloadPdf()}
-              className="primary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="td-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs uppercase disabled:opacity-60"
             >
               {status === 'generating' ? (
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />

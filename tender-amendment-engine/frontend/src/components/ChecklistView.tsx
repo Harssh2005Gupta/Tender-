@@ -1,5 +1,5 @@
-import { ChevronDown, CircleAlert, LoaderCircle, MessageSquareText, PartyPopper } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, CircleAlert, Download, LoaderCircle, MessageSquareText, PartyPopper, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChecklistItem, ChecklistStatus } from '../types'
 import {
   CHANGE_LABEL,
@@ -27,6 +27,8 @@ export interface ReviewSubmission {
 interface ChecklistViewProps {
   items: ChecklistItem[]
   focus: FocusRequest | null
+  defaultReviewerName?: string
+  onExportCsv?: () => void
   onReviewItem: (itemId: string, submission: ReviewSubmission) => Promise<void>
 }
 
@@ -266,15 +268,37 @@ function ChecklistRow({
   )
 }
 
-export function ChecklistView({ items, focus, onReviewItem }: ChecklistViewProps) {
+export function ChecklistView({
+  items,
+  focus,
+  defaultReviewerName = '',
+  onExportCsv,
+  onReviewItem,
+}: ChecklistViewProps) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [flashId, setFlashId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [lastReviewer, setLastReviewer] = useState('')
+  const [lastReviewer, setLastReviewer] = useState(defaultReviewerName)
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const lastFocus = useRef<number | null>(null)
 
-  const sorted = sortChecklist(items)
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return items.filter((item) => {
+      if (statusFilter !== 'ALL' && item.status !== statusFilter) return false
+      if (!q) return true
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.item_id.toLowerCase().includes(q) ||
+        item.linked_clause_ids.some((c) => c.toLowerCase().includes(q))
+      )
+    })
+  }, [items, query, statusFilter])
+
+  const sorted = sortChecklist(filteredItems)
   const urgent = sorted.filter(needsAttention)
   const verified = sorted.filter(isReviewed)
 
@@ -342,7 +366,48 @@ export function ChecklistView({ items, focus, onReviewItem }: ChecklistViewProps
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {/* Search, Filter & CSV Export Toolbar */}
+      <div className="td-card flex flex-wrap items-center gap-3 p-3.5">
+        <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-black"
+            aria-hidden
+          />
+          <input
+            type="search"
+            placeholder="Search requirement, item ID, or clause…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full border-2 border-black bg-[#f6f6f4] py-1.5 pr-3 pl-8 text-xs font-medium text-black focus:bg-white"
+          />
+        </div>
+        <select
+          aria-label="Filter checklist by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border-2 border-black bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-black uppercase"
+        >
+          <option value="ALL">All Statuses ({items.length})</option>
+          <option value="PENDING">Pending</option>
+          <option value="IN_REVIEW">In Review</option>
+          <option value="NEEDS_REREVIEW">Needs Re-Review</option>
+          <option value="NEEDS_CLARIFICATION">Needs Clarification</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+        {onExportCsv && (
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className="td-btn-outline ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs uppercase"
+          >
+            <Download className="size-3.5" aria-hidden />
+            Export CSV
+          </button>
+        )}
+      </div>
+
       <section>
         <div className="mb-3 flex items-center gap-2">
           <CircleAlert className="size-4 text-amber-600" aria-hidden />
