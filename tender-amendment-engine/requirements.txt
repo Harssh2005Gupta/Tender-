@@ -1,0 +1,28 @@
+# Core & API requirements
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.0.0
+
+# PDF parsing, hybrid retrieval & embeddings
+pymupdf>=1.24.0
+rank-bm25>=0.2.2
+faiss-cpu>=1.8.0
+numpy>=1.24.0
+networkx>=3.2
+sentence-transformers>=2.2.0
+requests>=2.31.0
+
+# Legacy demo UI (optional)
+streamlit>=1.35.0
+
+# Optional OCR fallback (install ONE set only if processing scanned PDFs):
+#   PaddleOCR (Python 3.13 compatible, heavier install):
+#     paddlepaddle>=3.0.0
+#     paddleocr>=3.0.0
+#   OR Tesseract (lightweight, requires system Tesseract binary):
+#     pytesseract>=0.3.10
+#     pillow>=10.0.0
+
+# Testing
+pytest>=8.0.0

@@ -1,0 +1,23 @@
+{
+  "framework": null,
+  "outputDirectory": "tender-amendment-engine/frontend/dist",
+  "functions": {
+    "api/compare.py": {
+      "maxDuration": 60,
+      "includeFiles": "tender-amendment-engine/core/**"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "installCommand": "npm ci --prefix tender-amendment-engine/frontend",
+  "buildCommand": "VITE_DEMO=true npm run build --prefix tender-amendment-engine/frontend"
+}
